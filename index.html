@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escáner Interactivo Aislado</title>
+
+<!-- Fuentes -->
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f4f4f4;
+    --accent: #0033CC;
+    --alarm: #FF0000;
+    --text: #111111;
+    --font-display: 'Archivo', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body { 
+    background: var(--bg); 
+    color: var(--text); 
+    font-family: var(--font-mono); 
+    padding: 40px; 
+  }
+
+  /* ── WIDGET CENTRAL: ESCÁNER INTERACTIVO ── */
+  .scanner-widget {
+    max-width: 1400px;
+    margin: 0 auto;
+    background: var(--bg2);
+    border: 4px solid var(--text);
+    box-shadow: 15px 15px 0 var(--text);
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    overflow: hidden;
+  }
+
+  /* Contenedor de la Imagen y Hotspots */
+  .image-container {
+    position: relative;
+    border-right: 4px solid var(--text);
+    background: #e8e8e8;
+    overflow: hidden;
+  }
+  
+  .blueprint-img {
+    width: 100%;
+    height: auto;
+    display: block;
+    filter: contrast(1.15) sepia(0.2);
+  }
+
+  /* Puntos Interactivos (Hotspots) */
+  .hotspot {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    background: rgba(0, 51, 204, 0.2);
+    border: 3px solid var(--accent);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.3s ease;
+  }
+  
+  .hotspot::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 10px; height: 10px;
+    background: var(--accent);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .hotspot::after {
+    content: '';
+    position: absolute;
+    top: -10px; left: -10px; right: -10px; bottom: -10px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    animation: radarPulse 2s infinite;
+    opacity: 0;
+  }
+
+  .hotspot:hover, .hotspot.active {
+    background: rgba(0, 51, 204, 0.6);
+    transform: translate(-50%, -50%) scale(1.2);
+  }
+  .hotspot.active::before { background: var(--bg); }
+  .hotspot.active { border-color: var(--text); box-shadow: 0 0 20px var(--accent); }
+
+  @keyframes radarPulse {
+    0% { transform: scale(0.8); opacity: 1; }
+    100% { transform: scale(2); opacity: 0; }
+  }
+
+  /* Posiciones de los Hotspots sobre la imagen */
+  #hs-helmet { top: 18%; left: 50%; }
+  #hs-weapon { top: 38%; left: 53%; } 
+  #hs-vest   { top: 58%; left: 47%; }
+  #hs-boots  { top: 85%; left: 42%; }
+
+  /* Panel de Datos (HUD) */
+  .hud-panel {
+    background: var(--text);
+    color: var(--bg);
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .hud-idle {
+    text-align: center;
+    color: var(--bg2);
+    opacity: 0.6;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    text-transform: uppercase;
+    animation: blinker 2s infinite;
+  }
+
+  @keyframes blinker { 50% { opacity: 0; } }
+
+  .hud-data {
+    display: none;
+    animation: fadeIn 0.4s ease forwards;
+  }
+  .hud-data.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hud-title {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    line-height: 1;
+    margin-bottom: 10px;
+    border-bottom: 2px solid #333;
+    padding-bottom: 10px;
+  }
+
+  .data-block { margin-bottom: 25px; }
+  
+  .data-label {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+    display: block;
+  }
+
+  .tactical-value {
+    font-family: var(--font-mono);
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--bg);
+  }
+
+  .social-value {
+    font-family: var(--font-display);
+    font-size: 3rem;
+    line-height: 1;
+    font-weight: 900;
+    color: var(--alarm);
+  }
+
+  .social-desc {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    color: #ccc;
+    line-height: 1.4;
+    margin-top: 5px;
+  }
+
+  @media (max-width: 900px) {
+    .scanner-widget { grid-template-columns: 1fr; }
+    .image-container { border-right: none; border-bottom: 4px solid var(--text); }
+    .hud-panel { min-height: 400px; justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<!-- WIDGET CENTRAL: ESCÁNER INTERACTIVO -->
+<div class="scanner-widget">
+  
+  <div class="image-container">
+    <!-- RUTA CORREGIDA -->
+    <img src="../images/elpoli.png" alt="Boceto fuerzas antidisturbios" class="blueprint-img">
+    
+    <!-- HOTSPOTS -->
+    <div class="hotspot" id="hs-helmet" data-target="data-helmet"></div>
+    <div class="hotspot" id="hs-weapon" data-target="data-weapon"></div>
+    <div class="hotspot" id="hs-vest" data-target="data-vest"></div>
+    <div class="hotspot" id="hs-boots" data-target="data-boots"></div>
+  </div>
+
+  <div class="hud-panel">
+    
+    <div class="hud-idle" id="hud-idle">
+      [ INICIAR ESCÁNER ]<br>
+      <span style="font-size: 0.8rem; font-family: 'Space Mono'; letter-spacing: 0;">Seleccione un punto táctico en la imagen</span>
+    </div>
+
+    <!-- DATOS CASCO -->
+    <div class="hud-data" id="data-helmet">
+      <h3 class="hud-title">Casco Táctico</h3>
+      <div class="data-block">
+        <span class="data-label">Costo por Unidad (ARS)</span>
+        <span class="tactical-value">$210.000</span>
+      </div>
+      <div class="data-block">
+        <span class="data-label">Equivalencia Social Inmediata</span>
+        <span class="social-value">140 Viandas</span>
+        <p class="social-desc">El costo de blindar la cabeza de un solo efectivo equivale a garantizar un plato de comida nutritivo para 140 chicos en un comedor escolar.</p>
+      </div>
+    </div>
+
+    <!-- DATOS ARMA -->
+    <div class="hud-data" id="data-weapon">
+      <h3 class="hud-title">Escopeta y Munición</h3>
+      <div class="data-block">
+        <span class="data-label">Arma + 100 Postas de Goma (ARS)</span>
+        <span class="tactical-value">$925.000</span>
+      </div>
+      <div class="data-block">
+        <span class="data-label">Equivalencia Social Inmediata</span>
+        <span class="social-value">600 Kg de Arroz</span>
+        <p class="social-desc">La herramienta principal de disuasión y dispersión consume el mismo presupuesto que más de media tonelada de alimento seco para abastecer a un barrio entero durante una semana.</p>
+      </div>
+    </div>
+
+    <!-- DATOS CHALECO -->
+    <div class="hud-data" id="data-vest">
+      <h3 class="hud-title">Chaleco Portaplacas</h3>
+      <div class="data-block">
+        <span class="data-label">Protección Balística Nivel III (ARS)</span>
+        <span class="tactical-value">$480.000</span>
+      </div>
+      <div class="data-block">
+        <span class="data-label">Equivalencia Social Inmediata</span>
+        <span class="social-value">3 Meses de Gas</span>
+        <p class="social-desc">La coraza táctica de la primera línea representa el pago íntegro de garrafas de gas licuado para mantener encendidas las ollas de un merendero popular durante todo el trimestre de invierno.</p>
+      </div>
+    </div>
+
+    <!-- DATOS BOTAS/PERTRECHOS -->
+    <div class="hud-data" id="data-boots">
+      <h3 class="hud-title">Escudo y Tácticos</h3>
+      <div class="data-block">
+        <span class="data-label">Escudo Policarbonato + Botas (ARS)</span>
+        <span class="tactical-value">$550.000</span>
+      </div>
+      <div class="data-block">
+        <span class="data-label">Equivalencia Social Inmediata</span>
+        <span class="social-value">800 Litros de Leche</span>
+        <p class="social-desc">El muro de contención transparente cuesta el equivalente a asegurar la provisión de leche fortificada para cientos de familias excluidas del mercado laboral.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const hotspots = document.querySelectorAll('.hotspot');
+    const hudIdle = document.getElementById('hud-idle');
+    const hudDataBlocks = document.querySelectorAll('.hud-data');
+
+    hotspots.forEach(hotspot => {
+        hotspot.addEventListener('click', () => {
+            // Limpiar activos
+            hotspots.forEach(hs => hs.classList.remove('active'));
+            hudDataBlocks.forEach(block => block.classList.remove('active'));
+            hudIdle.style.display = 'none';
+
+            // Activar actual
+            hotspot.classList.add('active');
+            const targetId = hotspot.getAttribute('data-target');
+            document.getElementById(targetId).classList.add('active');
+        });
+    });
+});
+</script>
+</body>
+</html>
